@@ -1,0 +1,465 @@
+/*
+  Design direction — Etsy Fee & Profit Calculator
+  ------------------------------------------------
+  Brief synthesized from ui-ux-pro-max (utility/tool product-type +
+  color/typography domains) and taste-skill:minimalist-skill (warm
+  monochrome editorial system), adapted for a *trust-first calculator*
+  rather than a marketing/blog surface: sellers need fast scanning,
+  legible numbers, and zero "generic AI SaaS" gradient-hero cues.
+
+  Palette (warm monochrome base + deep teal money accent, avoids the
+  default purple/blue "AI tool" look):
+    --bg           #FBFBFA  warm off-white canvas
+    --surface      #FFFFFF  panel/card surface
+    --border       #E7E5E0  hairline dividers
+    --text         #1F1E1C  warm near-black (never pure #000)
+    --text-muted   #6B6862  secondary/footer copy
+    --accent       #0B5D4A  deep teal — primary actions, active tab, links
+    --accent-soft  #E7F0EC  pale teal tint (hover/focus backgrounds)
+    --success      #1F7A4D  positive profit/margin emphasis
+    --success-soft #EDF3EC  pale green tint (total row)
+    --warning      #92400E  error line / low-margin affiliate callout text
+    --warning-soft #FBF3DB  pale amber tint (affiliate callout bg)
+    --danger       #9F2F2D  hard error text (unreachable target margin)
+    --danger-soft  #FDEBEC  pale red tint (error line bg)
+
+  Typography (system stack only — no external font CDN, keeps CSP-friendly
+  and offline-capable):
+    UI/body:  -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
+    Numbers:  ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono",
+              Consolas, monospace — tabular figures for fee amounts, net
+              profit, and margin so columns align and read like a real
+              calculator rather than a paragraph of prose.
+
+  Spacing scale (rem, mobile-first, 4/8pt-ish rhythm):
+    0.25 / 0.5 / 0.75 / 1 / 1.5 / 2 / 3 / 4
+  Page content is constrained to a comfortable 34rem reading/tool width,
+  centered, with fluid padding so nothing overflows at 375px.
+*/
+
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --border: #e7e5e0;
+  --text: #1f1e1c;
+  --text-muted: #6b6862;
+  --accent: #0b5d4a;
+  --accent-hover: #0e7057;
+  --accent-soft: #e7f0ec;
+  --success: #1f7a4d;
+  --success-soft: #edf3ec;
+  --warning: #92400e;
+  --warning-soft: #fbf3db;
+  --danger: #9f2f2d;
+  --danger-soft: #fdebec;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-num: ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono",
+    Consolas, "Liberation Mono", monospace;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  /* Prevent iOS auto-zoom on input focus; base size stays readable. */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* ---------- Page shell ---------- */
+
+.page {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+
+.page-header {
+  margin-bottom: var(--space-8);
+  text-align: left;
+}
+
+.page-header h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Calculator shell ---------- */
+
+.calculator {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  flex: 1 1 50%;
+  appearance: none;
+  border: none;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: var(--space-4) var(--space-3);
+  min-height: 44px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 150ms ease, background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tab.active {
+  color: var(--accent);
+  background: var(--surface);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- Panels & fields ---------- */
+
+.panel {
+  padding: var(--space-6) var(--space-4);
+}
+
+.field-group {
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-group label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.field-group input[type="number"],
+.field-group select {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  min-height: 44px;
+  width: 100%;
+}
+
+.field-group select {
+  font-family: var(--font-ui);
+}
+
+.field-group input[type="number"]:focus,
+.field-group select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+/* Checkbox row (currency conversion) reads as a single tappable label */
+.toggle-group label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.toggle-group input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* ---------- Results ---------- */
+
+.results {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.fee-breakdown {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+
+.fee-breakdown li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.fee-breakdown li span:first-child {
+  font-family: var(--font-ui);
+}
+
+.fee-breakdown li span:last-child {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.fee-breakdown li.total {
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.fee-breakdown li.total span:first-child {
+  color: var(--text);
+}
+
+.fee-breakdown li.total span:last-child {
+  color: var(--accent);
+  font-size: 1rem;
+}
+
+.result-line {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.result-line strong {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--success);
+  margin-left: var(--space-2);
+}
+
+#net-profit,
+#margin-percent {
+  display: inline-block;
+}
+
+/* ---------- Affiliate callout (subtle inline, not a banner) ---------- */
+
+.affiliate-slot {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.affiliate-slot a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.affiliate-slot a:hover,
+.affiliate-slot a:focus-visible {
+  color: var(--text);
+}
+
+/* ---------- Reverse-mode result / error ---------- */
+
+#reverse-result {
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
+#reverse-result strong,
+#reverse-result {
+  font-variant-numeric: tabular-nums;
+}
+
+.error-line {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* ---------- Trust / footer copy ---------- */
+
+.trust-copy {
+  margin: var(--space-6) 0 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* ---------- FAQ section ---------- */
+
+.faq {
+  margin-top: var(--space-8);
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.faq h2 {
+  margin: 0 0 var(--space-4);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+details {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+details:last-of-type {
+  margin-bottom: var(--space-6);
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+  user-select: none;
+  transition: color 150ms ease;
+}
+
+summary:hover {
+  color: var(--accent);
+}
+
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+details p {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.rates-note {
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.rates-note a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rates-note a:hover,
+.rates-note a:focus-visible {
+  color: var(--accent-hover);
+}
+
+/* ---------- Small screens: keep everything comfortable at 375px ---------- */
+
+@media (max-width: 400px) {
+  .page {
+    padding: var(--space-4) var(--space-3) var(--space-8);
+  }
+
+  .panel {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .tab {
+    font-size: 0.875rem;
+    padding: var(--space-3) var(--space-2);
+  }
+}
+
+/* ---------- Wider viewports: a touch more breathing room ---------- */
+
+@media (min-width: 640px) {
+  .page {
+    padding-top: var(--space-8);
+  }
+
+  .page-header h1 {
+    font-size: 1.75rem;
+  }
+}

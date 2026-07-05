@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Etsy Fee Calculator — See Your Real Profit Before You List</title>
+  <meta name="description" content="Free Etsy fee calculator. See listing, transaction, payment processing, and offsite ads fees itemized, plus your real net profit and margin. All math runs in your browser." />
+  <link rel="stylesheet" href="style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Etsy Fee Calculator",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Free calculator for Etsy seller fees, net profit, margin, and reverse price-to-margin solving."
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does Etsy take a cut of shipping?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Etsy's 6.5% transaction fee and the payment processing fee both apply to the shipping amount you charge the buyer, not just the item price."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does Etsy take from a $25 sale?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "On a $25 item with $5 shipping (no offsite ads), Etsy takes about $3.30 in fees: $0.20 listing fee, $1.95 transaction fee (6.5%), and $1.15 payment processing (3% + $0.25)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is Etsy's transaction fee?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Etsy charges a 6.5% transaction fee on the total sale price, including shipping and gift wrapping, for every completed order."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much are Etsy offsite ads fees, and can I opt out?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Offsite ads fees are 15% of the order total, or 12% for sellers with under $10,000 in trailing 12-month sales. Shops under $10,000/year in sales can opt out; above that threshold, participation is mandatory once you've made a sale from an offsite ad."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Etsy charge for listing renewals?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Each listing costs $0.20 and automatically renews every 4 months (or when it sells/expires), charging another $0.20 each time."
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer data-domain="REPLACE_WITH_DOMAIN" src="https://plausible.io/js/script.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <h1>Etsy Fee Calculator</h1>
+      <p class="tagline">See exactly what Etsy takes — and what you actually keep.</p>
+    </header>
+
+    <section class="calculator" aria-label="Fee calculator">
+      <div class="tabs" role="tablist">
+        <button id="mode-forward" role="tab" aria-selected="true" aria-controls="forward-panel" class="tab active">What will I earn?</button>
+        <button id="mode-reverse" role="tab" aria-selected="false" aria-controls="reverse-panel" class="tab">What should I charge?</button>
+      </div>
+
+      <div id="forward-panel" role="tabpanel" class="panel">
+        <div class="field-group">
+          <label for="item-price">Item price ($)</label>
+          <input id="item-price" type="number" inputmode="decimal" min="0" step="0.01" value="25" />
+        </div>
+        <div class="field-group">
+          <label for="shipping">Shipping charged to buyer ($)</label>
+          <input id="shipping" type="number" inputmode="decimal" min="0" step="0.01" value="5" />
+        </div>
+        <div class="field-group">
+          <label for="cogs">Cost of goods ($)</label>
+          <input id="cogs" type="number" inputmode="decimal" min="0" step="0.01" value="8" />
+        </div>
+        <div class="field-group toggle-group">
+          <label for="offsite-ads">Offsite ads</label>
+          <select id="offsite-ads">
+            <option value="0">Off</option>
+            <option value="0.12">On — 12% (under $10k/yr sales)</option>
+            <option value="0.15">On — 15% (over $10k/yr sales)</option>
+          </select>
+        </div>
+        <div class="field-group toggle-group">
+          <label for="currency-conversion">
+            <input id="currency-conversion" type="checkbox" />
+            Currency conversion fee (2.5%)
+          </label>
+        </div>
+
+        <div class="results" aria-live="polite">
+          <ul id="fee-breakdown" class="fee-breakdown"></ul>
+          <p class="result-line">Net profit: <strong id="net-profit"></strong></p>
+          <p class="result-line">Margin: <strong id="margin-percent"></strong></p>
+        </div>
+
+        <p id="affiliate-slot" class="affiliate-slot" hidden>
+          Margins thin? <a id="affiliate-link" href="#" rel="sponsored noopener" target="_blank">Here's how to find higher-margin keywords →</a>
+        </p>
+      </div>
+
+      <div id="reverse-panel" role="tabpanel" class="panel" hidden>
+        <div class="field-group">
+          <label for="rev-shipping">Shipping charged to buyer ($)</label>
+          <input id="rev-shipping" type="number" inputmode="decimal" min="0" step="0.01" value="5" />
+        </div>
+        <div class="field-group">
+          <label for="rev-cogs">Cost of goods ($)</label>
+          <input id="rev-cogs" type="number" inputmode="decimal" min="0" step="0.01" value="8" />
+        </div>
+        <div class="field-group">
+          <label for="rev-target-margin">Target margin (%)</label>
+          <input id="rev-target-margin" type="number" inputmode="decimal" min="0" max="99" step="0.1" value="50" />
+        </div>
+        <div class="field-group toggle-group">
+          <label for="rev-offsite-ads">Offsite ads</label>
+          <select id="rev-offsite-ads">
+            <option value="0">Off</option>
+            <option value="0.12">On — 12%</option>
+            <option value="0.15">On — 15%</option>
+          </select>
+        </div>
+        <div class="field-group toggle-group">
+          <label for="rev-currency-conversion">
+            <input id="rev-currency-conversion" type="checkbox" />
+            Currency conversion fee (2.5%)
+          </label>
+        </div>
+
+        <div class="results" aria-live="polite">
+          <p id="reverse-result" class="result-line"></p>
+          <p id="reverse-error" class="error-line" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <p class="trust-copy">Your numbers are calculated entirely in your browser — nothing you type is ever sent anywhere.</p>
+
+    <section class="faq" aria-label="Frequently asked questions">
+      <h2>Etsy Fee FAQ</h2>
+      <details>
+        <summary>Does Etsy take a cut of shipping?</summary>
+        <p>Yes. The 6.5% transaction fee and the payment processing fee both apply to the shipping amount you charge the buyer, not just the item price.</p>
+      </details>
+      <details>
+        <summary>How much does Etsy take from a $25 sale?</summary>
+        <p>On a $25 item with $5 shipping (no offsite ads), Etsy takes about $3.30 in fees: $0.20 listing fee, $1.95 transaction fee (6.5%), and $1.15 payment processing (3% + $0.25).</p>
+      </details>
+      <details>
+        <summary>What is Etsy's transaction fee?</summary>
+        <p>Etsy charges a 6.5% transaction fee on the total sale price, including shipping and gift wrapping, for every completed order.</p>
+      </details>
+      <details>
+        <summary>How much are Etsy offsite ads fees, and can I opt out?</summary>
+        <p>Offsite ads fees are 15% of the order total, or 12% for sellers with under $10,000 in trailing 12-month sales. Shops under that threshold can opt out; above it, participation is mandatory once you've made a sale from an offsite ad.</p>
+      </details>
+      <details>
+        <summary>Does Etsy charge for listing renewals?</summary>
+        <p>Yes. Each listing costs $0.20 and automatically renews every 4 months (or when it sells/expires), charging another $0.20 each time.</p>
+      </details>
+      <p class="rates-note">Rates current as of July 2026. See <a href="https://www.etsy.com/legal/fees/" rel="noopener" target="_blank">Etsy's official fee page</a> for the latest terms.</p>
+    </section>
+
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
